@@ -18,7 +18,8 @@
  * H5P Pro tool-set (Moodle core H5P: mod_h5pactivity + core_h5p + content bank).
  *
  * Registered into the core registry by local_aiconnect\module\pro_loader only
- * when the site edition grants Pro. Every tool is capability-gated on
+ * when its own licence key is valid for this product
+ * (test servers: AICONNECT_EDITION=pro + AICONNECT_TEST_SERVER=1). Every tool is capability-gated on
  * mod_h5pactivity (Capability-Aware Manifest, #803): absent from the manifest
  * and 424 on a direct call when the activity module is missing or disabled.
  *
