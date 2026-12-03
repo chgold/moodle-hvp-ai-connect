@@ -1,5 +1,16 @@
 # Changelog — local_aiconnecthvp
 
+## [1.1.2] — 2026-12-03
+
+### Security
+- **Activity and content-bank tools now run Moodle's own course-entry check first (SEC-25).**
+  Every tool that takes an `h5pactivityid` checks, like `mod/h5pactivity/view.php`
+  (`require_login($course, true, $cm)`), that the acting user can enter the course and see the
+  activity (hidden = "not found"). Content-bank tools on a course content bank and
+  `createH5PActivity` / `createContentBankItem` / `listContentBankItems` check course entry first,
+  like `contentbank/index.php`. Before, a teacher whose enrolment was suspended kept his role and
+  could still manage H5P content.
+
 ## [1.1.1] — 2026-11-20
 
 ### Security

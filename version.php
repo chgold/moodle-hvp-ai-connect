@@ -23,8 +23,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_aiconnecthvp';
-$plugin->version      = 2026112100;
+$plugin->version      = 2026120300;
 $plugin->requires     = 2023100900;
 $plugin->maturity     = MATURITY_STABLE;
-$plugin->release      = '1.1.1';
+$plugin->release      = '1.1.2';
 $plugin->dependencies = ['local_aiconnect' => 2026112100]; // 2.2.7: user confirmation flow (user-confirm-v1).

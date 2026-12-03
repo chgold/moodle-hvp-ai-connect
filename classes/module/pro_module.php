@@ -37,6 +37,7 @@
 
 namespace local_aiconnecthvp\module;
 
+use local_aiconnect\local\activity_access;
 use local_aiconnect\module\module_base;
 use local_aiconnecthvp\local\confirm_text as ConfirmText;
 
@@ -286,7 +287,10 @@ class pro_module extends module_base {
      * @return array [instance, course, cm_info, context_module]
      */
     private function load_activity(int $id): array {
-        global $DB;
+        global $DB, $USER;
+        // SEC-25: mod/h5pactivity/view.php runs require_login($course, true, $cm) — the acting user must be
+        // able to enter the course and see the activity; a hidden one answers like a missing one.
+        activity_access::require_instance('h5pactivity', $id, (int) $USER->id, 'H5P activity');
         $instance = $DB->get_record('h5pactivity', ['id' => $id], '*', MUST_EXIST);
         [$course, $cm] = get_course_and_cm_from_instance($instance, 'h5pactivity');
         return [$instance, $course, $cm, \context_module::instance($cm->id)];
@@ -544,7 +548,23 @@ class pro_module extends module_base {
     private static function load_cb_item(int $id): array {
         $cb = new \core_contentbank\contentbank();
         $content = $cb->get_content_from_id($id);
-        return [$content, \context::instance_by_id((int) $content->get_contextid())];
+        $ctx = \context::instance_by_id((int) $content->get_contextid());
+        self::enter_context($ctx);
+        return [$content, $ctx];
+    }
+
+    /**
+     * SEC-25: contentbank/index.php and view.php run require_login() on the course of a course-level
+     * content bank first — the acting user must be able to enter that course.
+     *
+     * @param \context $ctx Context (course or below; category / system contexts need no course entry).
+     */
+    private static function enter_context(\context $ctx): void {
+        global $USER;
+        $coursectx = $ctx->get_course_context(false);
+        if ($coursectx && (int) $coursectx->instanceid !== (int) SITEID) {
+            activity_access::require_course((int) $coursectx->instanceid, (int) $USER->id);
+        }
     }
 
     /**
@@ -662,6 +682,7 @@ class pro_module extends module_base {
 
         $course = get_course($courseid);
         $coursectx = \context_course::instance($courseid);
+        self::enter_context($coursectx); // SEC-25: course/modedit.php runs require_login($course) first.
         require_capability('mod/h5pactivity:addinstance', $coursectx);
 
         // Resolve the content source before creating anything.
@@ -1007,6 +1028,7 @@ class pro_module extends module_base {
         } else {
             return $this->error('missing_context', 'Give courseid or contextid');
         }
+        self::enter_context($ctx);
         require_capability('moodle/contentbank:access', $ctx);
         $cb = new \core_contentbank\contentbank();
         $items = [];
@@ -1022,6 +1044,7 @@ class pro_module extends module_base {
         global $USER;
         $courseid = (int) $this->clean_required($params, 'courseid', PARAM_INT);
         $ctx = \context_course::instance($courseid);
+        self::enter_context($ctx);
         require_capability('moodle/contentbank:access', $ctx);
         require_capability('moodle/contentbank:upload', $ctx);
         $contenttype = new \contenttype_h5p\contenttype($ctx);
